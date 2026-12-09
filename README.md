@@ -62,6 +62,18 @@ TARGET_URL=https://bebosim-tqs-22301814.azurewebsites.net npm run test:concurren
 
 ---
 
+## Evidência Real: Ciclo 1 (`v1.0-rc1`) vs. Ciclo 2 (`v1.0-rc2`)
+
+Para demonstrar que a suíte de testes realmente detecta os defeitos documentados no TCD:
+
+- **Branch / Tag com os 5 Defeitos (`DEF-01` a `DEF-05`):** [`ciclo1-v1.0-rc1`](https://github.com/RodrigoHLemos/bebosim-tqs-tcd/tree/ciclo1-v1.0-rc1) (Tag `v1.0-rc1` — GitHub Actions reprova exatamente `CT-16`, `CT-20`, `CT-24`, `CT-29` e `CT-31`, resultando em 30/35 CTs = 85,7%)
+- **Diff linha por linha das correções (`Ciclo 1 → Ciclo 2`):** https://github.com/RodrigoHLemos/bebosim-tqs-tcd/compare/ciclo1-v1.0-rc1...main
+- **Capturas reais do Laboratório QA:**
+  - Ciclo 1 (`v1.0-rc1` — Reprovada): [evidencias/ciclo1_laboratorio_qa.png](./evidencias/ciclo1_laboratorio_qa.png)
+  - Ciclo 2 (`v1.0-rc2` — 100% Aprovada): [evidencias/ciclo2_laboratorio_qa.png](./evidencias/ciclo2_laboratorio_qa.png)
+
+---
+
 ## Compilação da Apresentação LaTeX
 
 ```bash

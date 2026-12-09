@@ -5,6 +5,7 @@
 \usepackage[brazil]{babel}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{tikz}
 \usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit}
@@ -369,7 +370,27 @@
 \end{frame}
 
 % ============================================================
-% SLIDE 12: GRÁFICOS E MÉTRICAS REAIS DE EXECUÇÃO
+% SLIDE 12: EVIDÊNCIA VISUAL — CICLO 1 (v1.0-rc1 REPROVADA)
+% ============================================================
+\begin{frame}{7. Evidência Visual --- Ciclo 1 (\texttt{v1.0-rc1}: 5 Defeitos Reais)}
+  \centering
+  \includegraphics[height=0.72\textheight,width=0.95\linewidth,keepaspectratio]{../evidencias/ciclo1_laboratorio_qa.png}
+  \vspace{0.25em}
+  {\scriptsize\textcolor{BeboRed}{\textbf{Branch \texttt{ciclo1-v1.0-rc1} (Tag \texttt{v1.0-rc1}):}} CI reprovado exatamente nos 5 CTs (\texttt{CT-16}, \texttt{CT-20}, \texttt{CT-24}, \texttt{CT-29} com \texttt{Estoque=-60} e \texttt{CT-31}).}
+\end{frame}
+
+% ============================================================
+% SLIDE 13: EVIDÊNCIA VISUAL — CICLO 2 (v1.0-rc2 APROVADA)
+% ============================================================
+\begin{frame}{7. Evidência Visual --- Ciclo 2 (\texttt{v1.0-rc2}: 100\% Aprovada)}
+  \centering
+  \includegraphics[height=0.72\textheight,width=0.95\linewidth,keepaspectratio]{../evidencias/ciclo2_laboratorio_qa.png}
+  \vspace{0.25em}
+  {\scriptsize\textcolor{BeboGreen}{\textbf{Branch \texttt{main} (Tag \texttt{v1.0-rc2}):}} 5/5 defeitos corrigidos e verificados. Diff completo: \url{https://github.com/RodrigoHLemos/bebosim-tqs-tcd/compare/ciclo1-v1.0-rc1...main}}
+\end{frame}
+
+% ============================================================
+% SLIDE 14: GRÁFICOS E MÉTRICAS REAIS DE EXECUÇÃO
 % ============================================================
 \begin{frame}{7. Gráficos de Qualidade e Execução Real das Suítes}
   \begin{columns}[T]
