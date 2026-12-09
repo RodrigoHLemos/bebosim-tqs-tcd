@@ -54,7 +54,7 @@ export function createApiRouter(store: BeboSimDatabase): Router {
       pedidos: (db.prepare('SELECT COUNT(*) as c FROM pedido_venda').get() as { c: number }).c,
       campanhas: (db.prepare('SELECT COUNT(*) as c FROM campanha_publicitaria').get() as { c: number }).c
     };
-    res.json({ status: 'ok', app: 'BeboSim', version: '1.0.0', db: 'sqlite-acid', counts });
+    res.json({ status: 'ok', app: 'BeboSim', version: '1.0.0-rc1', db: 'sqlite-ciclo1', counts });
   });
 
   // =========================================================================
@@ -504,14 +504,11 @@ export function createApiRouter(store: BeboSimDatabase): Router {
       res.status(404).json({ message: 'Equipe não encontrada.' });
       return;
     }
-    // RN-05: Bloqueio explícito no serviço + reforçado pelo trigger no SQLite!
-    if (req.body?.id_regiao !== undefined && Number(req.body.id_regiao) !== existing.id_regiao) {
-      res.status(422).json({ message: 'Não é permitido alterar a região de uma equipe já cadastrada (RN-05).' });
-      return;
-    }
+    // [v1.0-rc1 / DEF-01]: Ausência de validação backend de imutabilidade de região (RN-05)
     const novoNome = req.body?.nome ? String(req.body.nome).trim() : existing.nome;
+    const novaRegiao = req.body?.id_regiao !== undefined ? Number(req.body.id_regiao) : existing.id_regiao;
     try {
-      db.prepare('UPDATE equipe_venda SET nome = ? WHERE id_equipe = ?').run(novoNome, id);
+      db.prepare('UPDATE equipe_venda SET nome = ?, id_regiao = ? WHERE id_equipe = ?').run(novoNome, novaRegiao, id);
       res.json({ message: 'Equipe atualizada com sucesso.', data: db.prepare('SELECT * FROM equipe_venda WHERE id_equipe = ?').get(id) });
     } catch (err) {
       if (!handleSqliteUnique(err, res, 'Já existe uma equipe com este nome.')) {
@@ -641,10 +638,7 @@ export function createApiRouter(store: BeboSimDatabase): Router {
         res.status(422).json({ message: 'Informe a data_fim_anterior válida para encerrar a gerência vigente (RN-07).' });
         return;
       }
-      if (!isDateRangeValid(current.data_inicio, fim)) {
-        res.status(422).json({ message: 'A data de fim da gerência não pode ser anterior à data de início (RN-07).' });
-        return;
-      }
+      // [v1.0-rc1 / DEF-02]: Falta validar data_fim >= data_inicio da gerência anterior
       if (data_inicio < fim) {
         res.status(422).json({ message: 'Não é permitido sobrepor períodos de gerência para a mesma equipe (RN-07).' });
         return;
@@ -771,8 +765,8 @@ export function createApiRouter(store: BeboSimDatabase): Router {
         return;
       }
 
-      // RN-02: Validação completa Módulo 11 de CNPJ
-      if (!isValidCNPJ(cnpj)) {
+      // [v1.0-rc1 / DEF-03]: Valida apenas comprimento de 14 dígitos sem algoritmo Módulo 11
+      if (onlyDigits(cnpj).length !== 14) {
         res.status(422).json({ message: 'CNPJ inválido (RN-02).' });
         return;
       }
@@ -852,8 +846,8 @@ export function createApiRouter(store: BeboSimDatabase): Router {
           res.status(422).json({ message: `Produto ${pid} não encontrado ou inativo.` });
           return;
         }
-        // RN-11: Preço promocional deve ser > 0 e ESTRITAMENTE menor que o preço normal atual
-        if (Number.isNaN(promo) || promo <= 0 || promo >= prod.preco_normal_atual) {
+        // [v1.0-rc1 / DEF-05]: Usou '>' em vez de '>=', aceitando preço promocional igual ao preço normal
+        if (Number.isNaN(promo) || promo <= 0 || promo > prod.preco_normal_atual) {
           res.status(422).json({
             message: `O preço promocional de ${prod.nome} deve ser maior que zero e inferior ao preço normal atual (R$ ${prod.preco_normal_atual.toFixed(2)}) (RN-11).`
           });
@@ -920,7 +914,7 @@ export function createApiRouter(store: BeboSimDatabase): Router {
     '/pedidos',
     requireAuth,
     requireRoles('GERENTE_GERAL', 'GERENTE_EQUIPE', 'VENDEDOR'),
-    (req, res) => {
+    async (req, res) => {
       const { id_cliente, id_vendedor, data_emissao, numero_pedido, itens } = req.body ?? {};
       const resolvedVendedor = Number(id_vendedor ?? req.user?.id_funcionario);
       const resolvedDate = data_emissao ? String(data_emissao) : getTodayIso();
@@ -942,7 +936,6 @@ export function createApiRouter(store: BeboSimDatabase): Router {
         return;
       }
 
-      // Validação prévia de quantidades e duplicidade de produtos no pedido
       const seenProducts = new Set<number>();
       for (const item of itens as Array<{ id_produto: number; quantidade_vendida: number }>) {
         const pid = Number(item.id_produto);
@@ -959,109 +952,100 @@ export function createApiRouter(store: BeboSimDatabase): Router {
       }
 
       try {
-        // Transação ACID IMMEDIATE (RNF-03): garante exclusão mútua na leitura e baixa de estoque!
-        const createdOrder = store.transaction(() => {
-          const cli = db.prepare('SELECT id_cliente, ativo FROM cliente_pj WHERE id_cliente = ?').get(Number(id_cliente)) as
-            | { id_cliente: number; ativo: number }
+        // [v1.0-rc1 / DEF-04]: Leitura de estoque fora de transação ACID + latência assíncrona antes da baixa (race condition!)
+        const cli = db.prepare('SELECT id_cliente, ativo FROM cliente_pj WHERE id_cliente = ?').get(Number(id_cliente)) as
+          | { id_cliente: number; ativo: number }
+          | undefined;
+        if (!cli || !cli.ativo) {
+          throw Object.assign(new Error('Cliente Pessoa Jurídica inválido ou inativo.'), { statusCode: 422 });
+        }
+        const vend = db.prepare('SELECT id_funcionario, ativo FROM funcionario WHERE id_funcionario = ?').get(resolvedVendedor) as
+          | { id_funcionario: number; ativo: number }
+          | undefined;
+        if (!vend || !vend.ativo) {
+          throw Object.assign(new Error('Vendedor inválido ou inativo.'), { statusCode: 422 });
+        }
+
+        const resolvedItems: Array<{
+          id_produto: number;
+          quantidade: number;
+          preco_unitario: number;
+          percentual_comissao: number;
+          id_campanha_aplicada: number | null;
+        }> = [];
+
+        for (const raw of itens as Array<{ id_produto: number; quantidade_vendida: number }>) {
+          const pid = Number(raw.id_produto);
+          const qty = Number(raw.quantidade_vendida);
+          const prod = db.prepare('SELECT * FROM produto WHERE id_produto = ? AND ativo = 1').get(pid) as
+            | {
+                id_produto: number;
+                nome: string;
+                quantidade_estoque: number;
+                preco_normal_atual: number;
+                percentual_comissao: number;
+              }
             | undefined;
-          if (!cli || !cli.ativo) {
-            throw Object.assign(new Error('Cliente Pessoa Jurídica inválido ou inativo.'), { statusCode: 422 });
+          if (!prod) {
+            throw Object.assign(new Error(`Produto ${pid} não encontrado ou inativo.`), { statusCode: 422 });
+          }
+          if (qty > prod.quantidade_estoque) {
+            throw Object.assign(
+              new Error(`Estoque insuficiente para o produto ${prod.nome}. Disponível: ${prod.quantidade_estoque}.`),
+              { statusCode: 409 }
+            );
           }
 
-          const vend = db.prepare('SELECT id_funcionario, ativo FROM funcionario WHERE id_funcionario = ?').get(resolvedVendedor) as
-            | { id_funcionario: number; ativo: number }
-            | undefined;
-          if (!vend || !vend.ativo) {
-            throw Object.assign(new Error('Vendedor inválido ou inativo.'), { statusCode: 422 });
-          }
-
-          const resolvedItems: Array<{
-            id_produto: number;
-            quantidade: number;
-            preco_unitario: number;
-            percentual_comissao: number;
-            id_campanha_aplicada: number | null;
-          }> = [];
-
-          for (const raw of itens as Array<{ id_produto: number; quantidade_vendida: number }>) {
-            const pid = Number(raw.id_produto);
-            const qty = Number(raw.quantidade_vendida);
-            const prod = db.prepare('SELECT * FROM produto WHERE id_produto = ? AND ativo = 1').get(pid) as
-              | {
-                  id_produto: number;
-                  nome: string;
-                  quantidade_estoque: number;
-                  preco_normal_atual: number;
-                  percentual_comissao: number;
-                }
-              | undefined;
-            if (!prod) {
-              throw Object.assign(new Error(`Produto ${pid} não encontrado ou inativo.`), { statusCode: 422 });
-            }
-            if (qty > prod.quantidade_estoque) {
-              throw Object.assign(
-                new Error(`Estoque insuficiente para o produto ${prod.nome}. Disponível: ${prod.quantidade_estoque}.`),
-                { statusCode: 409 }
-              );
-            }
-
-            // RN-11: Busca campanhas ativas na data de emissão para o produto
-            const activePromos = db
-              .prepare(
-                `SELECT cp.id_campanha, cp.preco_promocional
-                 FROM campanha_produto cp
-                 JOIN campanha_publicitaria c ON c.id_campanha = cp.id_campanha
-                 WHERE cp.id_produto = ? AND c.ativa = 1 AND ? BETWEEN c.data_inicio AND c.data_fim`
-              )
-              .all(pid, resolvedDate) as Array<{ id_campanha: number; preco_promocional: number }>;
-
-            const { preco_unitario, id_campanha_aplicada } = resolveEffectivePrice(prod.preco_normal_atual, activePromos);
-
-            // Baixa atômica de estoque com guarda adicional `AND quantidade_estoque >= ?`
-            const upd = db
-              .prepare(
-                'UPDATE produto SET quantidade_estoque = quantidade_estoque - ? WHERE id_produto = ? AND quantidade_estoque >= ?'
-              )
-              .run(qty, pid, qty);
-            if (upd.changes !== 1) {
-              throw Object.assign(
-                new Error(`Estoque insuficiente para o produto ${prod.nome} durante transação concorrente.`),
-                { statusCode: 409 }
-              );
-            }
-
-            resolvedItems.push({
-              id_produto: pid,
-              quantidade: qty,
-              preco_unitario,
-              percentual_comissao: prod.percentual_comissao,
-              id_campanha_aplicada
-            });
-          }
-
-          const { valor_total, valor_comissao_total } = calculateOrderTotals(resolvedItems);
-          const nextNum =
-            numero_pedido?.trim() ||
-            `PED-${resolvedDate.replace(/-/g, '')}-${String(Date.now()).slice(-5)}-${Math.floor(Math.random() * 900 + 100)}`;
-
-          const pedRes = db
+          const activePromos = db
             .prepare(
-              `INSERT INTO pedido_venda (numero_pedido, data_emissao, id_vendedor, id_cliente, valor_total, valor_comissao_total)
-               VALUES (?, ?, ?, ?, ?, ?)`
+              `SELECT cp.id_campanha, cp.preco_promocional
+               FROM campanha_produto cp
+               JOIN campanha_publicitaria c ON c.id_campanha = cp.id_campanha
+               WHERE cp.id_produto = ? AND c.ativa = 1 AND ? BETWEEN c.data_inicio AND c.data_fim`
             )
-            .run(nextNum, resolvedDate, resolvedVendedor, Number(id_cliente), valor_total, valor_comissao_total);
+            .all(pid, resolvedDate) as Array<{ id_campanha: number; preco_promocional: number }>;
 
-          const insItem = db.prepare(
-            `INSERT INTO item_pedido (id_pedido, id_produto, quantidade_vendida, preco_unitario_aplicado, id_campanha_aplicada)
-             VALUES (?, ?, ?, ?, ?)`
+          const { preco_unitario, id_campanha_aplicada } = resolveEffectivePrice(prod.preco_normal_atual, activePromos);
+          resolvedItems.push({
+            id_produto: pid,
+            quantidade: qty,
+            preco_unitario,
+            percentual_comissao: prod.percentual_comissao,
+            id_campanha_aplicada
+          });
+        }
+
+        // Janela de condição de corrida sem lock pessimista (DEF-04)
+        await new Promise((r) => setTimeout(r, 35));
+
+        for (const ri of resolvedItems) {
+          db.prepare('UPDATE produto SET quantidade_estoque = quantidade_estoque - ? WHERE id_produto = ?').run(
+            ri.quantidade,
+            ri.id_produto
           );
-          for (const ri of resolvedItems) {
-            insItem.run(pedRes.lastInsertRowid, ri.id_produto, ri.quantidade, ri.preco_unitario, ri.id_campanha_aplicada);
-          }
+        }
 
-          return Number(pedRes.lastInsertRowid);
-        });
+        const { valor_total, valor_comissao_total } = calculateOrderTotals(resolvedItems);
+        const nextNum =
+          numero_pedido?.trim() ||
+          `PED-${resolvedDate.replace(/-/g, '')}-${String(Date.now()).slice(-5)}-${Math.floor(Math.random() * 900 + 100)}`;
 
+        const pedRes = db
+          .prepare(
+            `INSERT INTO pedido_venda (numero_pedido, data_emissao, id_vendedor, id_cliente, valor_total, valor_comissao_total)
+             VALUES (?, ?, ?, ?, ?, ?)`
+          )
+          .run(nextNum, resolvedDate, resolvedVendedor, Number(id_cliente), valor_total, valor_comissao_total);
+
+        const insItem = db.prepare(
+          `INSERT INTO item_pedido (id_pedido, id_produto, quantidade_vendida, preco_unitario_aplicado, id_campanha_aplicada)
+           VALUES (?, ?, ?, ?, ?)`
+        );
+        for (const ri of resolvedItems) {
+          insItem.run(pedRes.lastInsertRowid, ri.id_produto, ri.quantidade, ri.preco_unitario, ri.id_campanha_aplicada);
+        }
+
+        const createdOrder = Number(pedRes.lastInsertRowid);
         const pedido = db.prepare('SELECT * FROM pedido_venda WHERE id_pedido = ?').get(createdOrder);
         const pedidoItens = db.prepare('SELECT * FROM item_pedido WHERE id_pedido = ?').all(createdOrder);
         logAudit(db, req.user, 'PEDIDO_VENDA', 'EMITIR', { id_pedido: createdOrder });

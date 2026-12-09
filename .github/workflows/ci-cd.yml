@@ -2,7 +2,7 @@ name: BeboSim CI/CD — Testes Automatizados e Deploy Azure
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, ciclo1-v1.0-rc1 ]
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:

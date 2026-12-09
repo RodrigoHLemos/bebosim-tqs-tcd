@@ -461,7 +461,7 @@ export default function App() {
           <div>
             <h1 style={{ fontSize: '1.45rem' }}>{navItems.find((n) => n.key === tab)?.label}</h1>
             <div style={{ color: '#94a3b8', fontSize: '0.84rem' }}>
-              Ambiente de Homologação • Banco SQLite ACID • 14 RFs / 12 RNs / 13 ECUs
+              Build v1.0-rc1 (Ciclo 1 — Com 5 Defeitos DEF-01 a DEF-05) • 14 RFs / 12 RNs / 13 ECUs
             </div>
           </div>
           {user.perfil === 'GERENTE_GERAL' && (

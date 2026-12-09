@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS usuario (
 CREATE TABLE IF NOT EXISTS produto (
   id_produto INTEGER PRIMARY KEY AUTOINCREMENT,
   nome TEXT NOT NULL UNIQUE,
-  quantidade_estoque INTEGER NOT NULL CHECK (quantidade_estoque >= 0),
+  quantidade_estoque INTEGER NOT NULL,
   preco_normal_atual REAL NOT NULL CHECK (preco_normal_atual > 0),
   percentual_comissao REAL NOT NULL CHECK (percentual_comissao >= 0 AND percentual_comissao <= 100),
   formula_producao TEXT NOT NULL,
@@ -72,13 +72,7 @@ CREATE TABLE IF NOT EXISTS equipe_venda (
   ativo INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1))
 );
 
--- RN-05: Proteção em nível de banco impedindo alteração de região da equipe
-CREATE TRIGGER IF NOT EXISTS trg_equipe_regiao_imutavel
-BEFORE UPDATE OF id_regiao ON equipe_venda
-WHEN NEW.id_regiao != OLD.id_regiao
-BEGIN
-  SELECT RAISE(ABORT, 'RN-05: Não é permitido alterar a região de uma equipe já cadastrada');
-END;
+-- [v1.0-rc1 / DEF-01] Trigger de imutabilidade de região ainda não implementado no Ciclo 1
 
 CREATE TABLE IF NOT EXISTS funcionario (
   id_funcionario INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -104,8 +98,7 @@ CREATE TABLE IF NOT EXISTS historico_gerencia (
   id_equipe INTEGER NOT NULL REFERENCES equipe_venda(id_equipe),
   id_funcionario INTEGER NOT NULL REFERENCES funcionario(id_funcionario),
   data_inicio TEXT NOT NULL,
-  data_fim TEXT NULL,
-  CHECK (data_fim IS NULL OR data_fim >= data_inicio)
+  data_fim TEXT NULL
 );
 
 -- RN-07: Apenas um gerente ativo por equipe por vez
