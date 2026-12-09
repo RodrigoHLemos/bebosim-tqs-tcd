@@ -8,7 +8,7 @@
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{tikz}
-\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
 \usepackage{listings}
@@ -193,7 +193,8 @@
 % SLIDE 6: REGRAS DE NEGÓCIO CRÍTICAS
 % ============================================================
 \begin{frame}{3. Artefato 01 --- Regras de Negócio Críticas (\texttt{RN-01} a \texttt{RN-12})}
-  \footnotesize
+  \centering
+  \resizebox{\linewidth}{!}{%
   \begin{tabular}{@{}cll@{}}
     \toprule
     \textbf{RN} & \textbf{Regra Crítica de Domínio} & \textbf{Mecanismo de Proteção} \\
@@ -207,7 +208,8 @@
     \textbf{RN-11} & \texttt{preco\_promocional} $<$ \texttt{preco\_normal}; menor preço em sobreposição & Validação estrita + resolver automático \\
     \textbf{RN-12} & Preservação de histórico via exclusão lógica (inativação) & Coluna \texttt{ativo} + Auditoria \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}%
+  }
 \end{frame}
 
 % ============================================================
@@ -264,21 +266,24 @@
 \begin{frame}{5. Artefato 03 --- Plano de Teste, Dados e Arquitetura Implantada}
   \begin{center}
     \begin{tikzpicture}[
-      node distance=1.1cm,
-      box/.style={draw=BeboNavy, fill=BeboLight, rounded corners=5pt, minimum width=2.7cm, minimum height=1.2cm, align=center, font=\scriptsize},
-      cloud/.style={draw=BeboAmber, fill=BeboGold!12, rounded corners=6pt, inner sep=8pt},
+      scale=0.90, transform shape,
+      node distance=1.35cm,
+      box/.style={draw=BeboNavy, fill=BeboLight, rounded corners=5pt, minimum width=2.65cm, minimum height=1.25cm, align=center, font=\scriptsize},
+      cloud/.style={draw=BeboAmber, fill=BeboGold!12, rounded corners=6pt, inner sep=10pt},
       ->, >=Stealth, thick
     ]
       \node[box] (user) {\textbf{Navegador / QA}\\Cypress, Postman\\JMeter / Demo};
-      \node[box, right=of user] (web) {\textbf{Frontend React 18}\\TypeScript + Vite\\PT-BR / RBAC};
+      \node[box, right=1.55cm of user] (web) {\textbf{Frontend React 18}\\TypeScript + Vite\\PT-BR / RBAC};
       \node[box, right=of web] (api) {\textbf{API Express REST}\\Node 24 LTS\\14 RFs + 12 RNs};
       \node[box, right=of api] (db) {\textbf{SQLite 3 ACID}\\17 Tabelas + WAL\\Triggers + CHECK};
 
-      \draw (user) -- node[above, font=\tiny]{HTTPS} (web);
-      \draw (web) -- node[above, font=\tiny]{JSON/JWT} (api);
-      \draw (api) -- node[above, font=\tiny]{ACID} (db);
+      \draw (user) -- node[above, pos=0.42, font=\tiny\bfseries]{HTTPS} (web);
+      \draw (web) -- node[above, font=\tiny\bfseries]{JSON/JWT} (api);
+      \draw (api) -- node[above, font=\tiny\bfseries]{ACID} (db);
 
-      \node[cloud, fit=(web)(api)(db), label={[font=\scriptsize\bfseries, text=BeboAmber]above:Azure App Service Free (F1) -- Custo Zero}] {};
+      \begin{scope}[on background layer]
+        \node[cloud, fit=(web)(api)(db), label={[font=\scriptsize\bfseries, text=BeboAmber]above:Azure App Service Free (F1) -- Custo Zero}] {};
+      \end{scope}
     \end{tikzpicture}
   \end{center}
   \vspace{0.4em}
@@ -328,7 +333,8 @@
 % SLIDE 10: ARTEFATO 06 --- 35 CASOS DE TESTE DERIVADOS DE ECU
 % ============================================================
 \begin{frame}{6. Artefato 06 --- 35 Casos de Teste (\texttt{CT-01} a \texttt{CT-35})}
-  \footnotesize
+  \centering
+  \resizebox{\linewidth}{!}{%
   \begin{tabular}{@{}lcccc@{}}
     \toprule
     \textbf{Módulo / ECUs} & \textbf{CTs} & \textbf{Técnicas Aplicadas} & \textbf{Ciclo 1} & \textbf{Ciclo 2} \\
@@ -344,14 +350,16 @@
     \midrule
     \textbf{TOTAL GERAL} & \textbf{35 CTs} & \textbf{100\% Rastreável} & \textbf{30/35 (85,7\%)} & \textbf{35/35 (100\%)} \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}%
+  }
 \end{frame}
 
 % ============================================================
 % SLIDE 11: ANÁLISE DOS 5 DEFEITOS (CICLO 1 -> CICLO 2)
 % ============================================================
 \begin{frame}{7. Defeitos Detectados no Ciclo 1 e Correções Verificadas}
-  \scriptsize
+  \centering
+  \resizebox{\linewidth}{!}{%
   \begin{tabular}{@{}cclll@{}}
     \toprule
     \textbf{ID} & \textbf{Sev.} & \textbf{CT / Regra} & \textbf{Falha no Ciclo 1 (\texttt{v1.0-rc1})} & \textbf{Correção Implementada (\texttt{v1.0-rc2})} \\
@@ -362,7 +370,8 @@
     \textbf{DEF-04} & \textcolor{BeboRed}{\textbf{S1}} & CT-29 / RNF-03 & Pedidos simultâneos geraram estoque \texttt{-60} & Transação \texttt{BEGIN IMMEDIATE} + guarda de saldo \\
     \textbf{DEF-05} & \textcolor{BeboAmber}{\textbf{S2}} & CT-31 / RN-11 & Campanha aceitou preço promo \texttt{==} preço normal & Operador corrigido para estritamente menor (\texttt{<}) \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}%
+  }
   \vspace{0.6em}
   \begin{alertblock}{Achado Principal da Engenharia de Testes}
     \textbf{100\% dos 5 defeitos} foram revelados por \textbf{Análise de Valor Limite}, \textbf{Partição Inválida/API} e \textbf{Concorrência ACID}. Testar apenas o ``caminho feliz'' teria liberado 2 defeitos críticos em produção!
