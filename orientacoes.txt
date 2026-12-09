@@ -1,0 +1,71 @@
+Orientações do estudo de caso e da implementação dos artefatos de teste de software.
+Da implementação:
+- Prática de desenvolvimento de teste de software, empregando o conhecimento de técnicas e ferramentas, adquiridas
+nas demais disciplinas do curso, sob orientação docente e com apoio do conteúdo programático da disciplina de Teste
+e Qualidade de Software.
+- Exercício prático das etapas do ciclo de desenvolvimento de casos de teste funcional software, com ênfase na análise
+de requisitos funcionais e casos de uso baseados na técnica da UML Linguagem da Modelagem Unificada.
+- Definição de Teste funcional derivados de Casos de Uso.
+- Definição e criação de requisitos funcionais e não funcionais, casos de uso e diagramas de ECU, Plano de Teste
+Cenários de Teste, roteiros de teste arquitetura física de dados e do ambiente físico de desenvolvimento.
+- Trabalho em equipe de desenvolvimento e implementação de artefatos de teste de software.
+- Apresentação das entregas realizadas.
+Das atividades:
+Atividade 1 – Artefato01 (Template01) – Identificação das necessidades e dos Requisitos Funcionais e Não Funcionais
+do estudo de caso no texto do tema do trabalho da pesquisa.
+Atividade 2 – Artefato 02 (Template02) - Especificar os Casos de Uso – ECU e diagramas de Caso de uso
+Atividade 3 - Artefato 03 (Template03) - Implementar o Plano de Teste dos Requisitos Funcionais
+Atividade 4 - Artefato 04 (Template04) - Implementar a Especificação dos Cenários de Teste
+Atividade 5 - Artefato 05 (Template05) - Implementar a Especificação do Roteiro de Teste
+Atividade 6 - Artefato 06 (Template06) - Implementar a Especificação de Casos de Teste derivados de ECU – Casos de
+Uso
+
+
+
+
+Das apresentações:
+- Cada grupo terá de até 50 minutos para a apresentação do Tema e Estudo Caso de acordo com as datas definidas para
+o Seminário.
+- Utilizar recursos audiovisuais (Slides em Power Point) e/ou outros que o aluno conheça e tenha o domínio!
+- Critérios da avaliação: Trabalho escrito (40%), Apresentação e domínio quanto ao conteúdo da pesquisa (60%).
+- Os Alunos que por ventura não apresentarem no dia estipulado no cronograma serão avaliados com nota SR (Sem Rendimento).
+Serão consideradas justificativas nos seguintes casos: por doença grave, com atestado médico, ou luto familiar ou imprevisto pessoal
+grave. Assim sendo o aluno deverá solicitar uma nova remarcação de sua apresentação.
+Atividade: laboratório de práticas de Teste e Qualidade de Software
+Exercícios de Implementação de Artefatos de Teste e Qualidade de Software baseado em estudo de Caso
+
+Grupo 03 - Estudo de Caso: BeboSim - Sistema de Produção e Venda de Bebidas
+Nomes dos Integrantes: 
+       Rodrigo Hawerroth Lemos
+ 
+
+Visando aprimorar seus serviços, o gerente geral da Cervejaria BeboSim solicitou à empresa Avalon – Software do Futuro que desenvolvesse um sistema de controle de produção e venda de seus produtos. Os requisitos descritos abaixo devem ser atendidos pelo sistema.
+1. A cervejaria produz diversos produtos líquidos, tais como: cerveja branca, cerveja escura, guaraná normal, guaraná light, água mineral com gás, água mineral sem gás, etc, que devem estar cadastrados no sistema. De cada produto, devem ser armazenados: nome, quantidade em estoque, preço normal de venda atual (único em todo o país), o percentual de comissão sobre a venda e fórmula de produção.
+2. A cervejaria possui diversas unidades de produção (fábricas). De cada uma delas é necessário armazenar seu nome, endereço, CNPJ, área construída e telefone de contato.
+3. Cada produto pode ser produzido em mais de uma unidade de produção. Uma unidade de produção pode produzir mais de um produto, mas não necessariamente todos. Por exemplo, na unidade da Bahia, são produzidas apenas cerveja branca e cerveja escura. No Espírito Santo são produzidas, por exemplo, cerveja branca, água mineral com gás e sem gás e guaraná normal.
+4. Os produtos são engarrafados em embalagens dos mais variados tipos: garrafas de plástico de tamanhos variados, garrafas de vidro, latinhas de alumínio de tamanhos variados, etc. Um produto pode ser armazenado em mais de uma embalagem e uma embalagem pode ser usada por mais de um produto. De cada embalagem, é necessário armazenar o nome, uma descrição do tipo de material de que é feita (plástico, alumínio, etc.), o custo de cada embalagem, o volume que ela pode conter e a unidade do volume (ex. uma latinha de alumínio de 350 ml, uma garrafa de plástico de 1,5 litros, etc.).
+5. A cervejaria possui várias equipes de vendas espalhadas pelo país. De cada equipe é necessário controlar o nome da equipe e a região que atende (por ex. norte do ES, sul de Minas Gerais, Grande Vitória, etc).
+6. Uma equipe atende somente a uma região por vez. Uma região pode ter mais de uma equipe de vendas ao mesmo tempo. Uma equipe não muda de região.
+7. Cada equipe é composta por vendedores e por um gerente. Tanto do gerente quanto do vendedor, (ambos funcionários da cervejaria) é necessário armazenar o nome, data de admissão, número da carteira de trabalho, do CPF, o endereço residencial, os telefones e e-mail de contato.
+8. É necessário armazenar o histórico da gerência de cada equipe, armazenando data de início e fim da gerência de cada pessoa.
+9. Um funcionário pode mudar de equipe e é necessário armazenar a data de início e fim de cada funcionário em cada equipe.
+10. A cervejaria possui diversos clientes cadastrados. Somente as pessoas jurídicas podem ser clientes.
+Dos clientes deve-se armazenar a razão social, o CNPJ, o endereço, o telefone e a pessoa de contato.
+11. O vendedor emite pedidos de venda, que devem ser registrados no sistema. Para cada pedido de venda é necessário armazenar o vendedor que emitiu o pedido, o cliente do pedido, o número do pedido e sua data de emissão.
+12. O pedido pode discriminar vários produtos. De cada um deles é necessário armazenar a quantidade vendida.
+13. A Cervejaria BeboSim faz constantes campanhas publicitárias, que devem ser controladas pelo sistema.
+
+De cada campanha publicitária é importante armazenar o nome da campanha, as datas de início e fim, os produtos que farão parte da campanha, os preços promocionais de cada produto em cada campanha, o nome do garoto/garota propaganda da campanha (ex. Guga, Ronaldinho, Pelé, Romário, Neymar,
+
+Conteúdo: Exemplo sucinto de exercício envolvendo as atividades de Levantamento de Requisitos e Análise de Requisitos.
+
+Atividade: Laboratório de Teste de SW
+Construção e Implementação dos Artefatos de Testes de Software	Período da realização	Período da realização	Período da realização	Período da realização	Período da realização	Período da realização
+	Dias/horas	Dias/horas	Dias/horas	Dias/horas	Dias/horas	Dias/horas
+1.Especificar os Requisitos Funcionais – RF e RNF						
+2. Especificar os Casos de Uso – ECU (diagramas)						
+3. Implementar o Plano de Teste dos RF						
+4. Especificar cenários de Teste Funcional						
+5. Especificar roteiros de Teste funcional						
+6. Especificar Casos de Teste a partir de Casos de Uso						
+

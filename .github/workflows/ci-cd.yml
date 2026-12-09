@@ -1,0 +1,75 @@
+name: BeboSim CI/CD — Testes Automatizados e Deploy Azure
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Build, Testes Unitários, 35 CTs, Postman e Concorrência ACID
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: app/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Build Frontend (Vite) e Backend (TypeScript)
+        run: npm run build
+
+      - name: Executar Vitest (Unitários + 35 CTs) com Cobertura V8
+        run: npm run test:coverage
+
+      - name: Executar Coleção Postman Automatizada
+        run: npm run test:postman
+
+      - name: Executar Teste de Carga (RNF-01) e Concorrência ACID (CT-29 / RNF-03)
+        run: npm run test:concurrency
+
+      - name: Publicar relatório de cobertura como artefato do workflow
+        uses: actions/upload-artifact@v4
+        with:
+          name: bebosim-coverage-report
+          path: app/coverage/
+
+  deploy-azure:
+    name: Deploy no Azure App Service Free (F1)
+    needs: build-and-test
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Build de produção
+        working-directory: app
+        run: |
+          npm ci
+          npm run build
+          npm prune --omit=dev
+
+      - name: Deploy no Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: bebosim-tqs-22301814
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: ./app

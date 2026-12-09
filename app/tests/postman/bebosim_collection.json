@@ -1,0 +1,70 @@
+{
+  "info": {
+    "name": "BeboSim API - Coleção de Testes Funcionais (TCD TQS)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Coleção Postman cobrindo autenticação RBAC, RN-05, RN-07, RN-09, RN-10, RN-11 e relatórios (ECU-01 a ECU-13)."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" }
+  ],
+  "item": [
+    {
+      "name": "01 - Health Check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/health" }
+    },
+    {
+      "name": "02 - CT-01 Login Gerente Geral",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"admin@bebosim.com.br\",\"senha\":\"BeboSim@2026\"}"
+        }
+      }
+    },
+    {
+      "name": "03 - CT-16 Bloquear alteração de região da equipe (RN-05 -> 422)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/equipes/1",
+        "body": { "mode": "raw", "raw": "{\"nome\":\"Equipe Vitória Alpha\",\"id_regiao\":2}" }
+      }
+    },
+    {
+      "name": "04 - CT-24 Bloquear Cliente Pessoa Física (CPF) e CNPJ DV inválido (RN-09/RN-02 -> 422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/clientes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"razao_social\":\"Cliente PF\",\"cnpj\":\"123.456.789-09\",\"endereco\":\"Rua X\",\"telefone\":\"(27) 9999-0000\",\"pessoa_contato\":\"Joao\"}"
+        }
+      }
+    },
+    {
+      "name": "05 - CT-31 Bloquear preço promocional igual ao preço normal (RN-11 -> 422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/campanhas",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nome\":\"Campanha Limite\",\"data_inicio\":\"2026-12-01\",\"data_fim\":\"2026-12-31\",\"garoto_propaganda\":\"Guga\",\"itens\":[{\"id_produto\":1,\"preco_promocional\":4.5}]}"
+        }
+      }
+    }
+  ]
+}

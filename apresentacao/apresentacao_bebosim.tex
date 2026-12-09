@@ -1,0 +1,501 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{listings}
+\usepackage{hyperref}
+
+% ============================================================
+% Tema e Paleta BeboSim (Azul-Marinho + Âmbar Cervejaria)
+% ============================================================
+\usetheme{Madrid}
+\usecolortheme{default}
+
+\definecolor{BeboNavy}{RGB}{15, 23, 42}
+\definecolor{BeboSlate}{RGB}{30, 41, 59}
+\definecolor{BeboAmber}{RGB}{217, 119, 6}
+\definecolor{BeboGold}{RGB}{245, 158, 11}
+\definecolor{BeboGreen}{RGB}{22, 163, 74}
+\definecolor{BeboRed}{RGB}{220, 38, 38}
+\definecolor{BeboLight}{RGB}{248, 250, 252}
+
+\setbeamercolor{palette primary}{bg=BeboNavy,fg=white}
+\setbeamercolor{palette secondary}{bg=BeboSlate,fg=white}
+\setbeamercolor{palette tertiary}{bg=BeboAmber,fg=white}
+\setbeamercolor{structure}{fg=BeboNavy}
+\setbeamercolor{title}{bg=BeboNavy,fg=white}
+\setbeamercolor{frametitle}{bg=BeboNavy,fg=white}
+\setbeamercolor{block title}{bg=BeboNavy,fg=white}
+\setbeamercolor{block body}{bg=BeboLight,fg=black}
+\setbeamercolor{block title alerted}{bg=BeboRed,fg=white}
+\setbeamercolor{block title example}{bg=BeboGreen,fg=white}
+\setbeamertemplate{navigation symbols}{}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  backgroundcolor=\color{BeboLight},
+  frame=single,
+  rulecolor=\color{BeboSlate!30},
+  breaklines=true,
+  keywordstyle=\color{BeboNavy}\bfseries,
+  stringstyle=\color{BeboAmber},
+  commentstyle=\color{BeboGreen}
+}
+
+\title[BeboSim --- TCD TQS 2026]{Estudo de Caso \textbf{BeboSim}\\Sistema de Produção e Venda de Bebidas}
+\subtitle{Especificação, Planejamento, Implementação e Execução de Artefatos de Teste Funcional de Software}
+\author[Rodrigo H. Lemos]{Rodrigo Hawerroth Lemos (RA: 22301814)\\\small Grupo 03 \quad|\quad Orientador: Prof. Leonardo Pol}
+\institute[CEUB --- FATECS]{Centro Universitário de Brasília -- CEUB\\Faculdade de Tecnologia e Ciências Sociais Aplicadas -- Ciências da Computação (CCO)\\Disciplina: Teste e Qualidade de Software}
+\date{Brasília -- DF, 2026}
+
+\begin{document}
+
+% ============================================================
+% SLIDE 1: CAPA
+% ============================================================
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+% ============================================================
+% SLIDE 2: AGENDA DO SEMINÁRIO (40-50 MIN)
+% ============================================================
+\begin{frame}{Agenda da Apresentação (Seminário TCD)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Parte I --- Engenharia de Requisitos e Modelagem}
+        \begin{enumerate}
+          \item Contextualização do Estudo de Caso BeboSim
+          \item Fundamentação Teórica e Normas (ISO 25010 / 29119)
+          \item \textbf{Artefato 01:} Necessidades, RF, RNF e Regras de Negócio
+          \item \textbf{Artefato 02:} Casos de Uso (ECU) e Diagramas UML
+        \end{enumerate}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Parte II --- Testes, Código e Demonstração}
+        \begin{enumerate}
+          \setcounter{enumi}{4}
+          \item \textbf{Artefato 03:} Plano de Teste, Banco e Ambiente
+          \item \textbf{Artefatos 04, 05 e 06:} Cenários, Roteiros e 35 CTs
+          \item Resultados, Defeitos (Ciclo 1 vs. Ciclo 2) e Métricas Reais
+          \item \textbf{Demonstração Ao Vivo:} App na Azure + CI/CD GitHub
+        \end{enumerate}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.5em}
+  \centering
+  \small\textcolor{BeboSlate}{Rastreabilidade ponta a ponta: \textbf{13 Itens do Enunciado $\rightarrow$ 14 RF $\rightarrow$ 12 RN $\rightarrow$ 13 ECU $\rightarrow$ 30 CEN $\rightarrow$ 13 ROT $\rightarrow$ 35 CT}}
+\end{frame}
+
+% ============================================================
+% SLIDE 3: CONTEXTO DO ESTUDO DE CASO
+% ============================================================
+\begin{frame}{1. Contextualização --- Cervejaria BeboSim}
+  \begin{block}{Cenário de Negócio}
+    A \textbf{Cervejaria BeboSim} contratou a \textbf{Avalon -- Software do Futuro} para desenvolver um sistema nacional de controle de produção e vendas de bebidas líquidas (cerveja branca/escura, guaraná normal/light, água mineral com/sem gás).
+  \end{block}
+  \vspace{0.3em}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \textbf{Núcleo Industrial e Logístico}
+      \begin{itemize}
+        \item Produtos com preço nacional único, estoque, comissão e fórmula.
+        \item Múltiplas fábricas (Bahia, Espírito Santo) com vínculo \textbf{N:M}.
+        \item Embalagens (alumínio, plástico, vidro) em vínculo \textbf{N:M} com produtos.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \textbf{Núcleo Comercial e Marketing}
+      \begin{itemize}
+        \item Equipes regionais: \textbf{1 região imutável} por equipe; $N$ equipes por região.
+        \item Históricos temporais de \textbf{gerência} e \textbf{transferência} de funcionários.
+        \item Clientes \textbf{exclusivamente Pessoa Jurídica (CNPJ)}.
+        \item Pedidos multiproduto + \textbf{Campanhas Publicitárias} com preço promocional.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================
+% SLIDE 4: FUNDAMENTAÇÃO TEÓRICA
+% ============================================================
+\begin{frame}{2. Fundamentação Teórica e Normas Aplicadas}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{block}{Pilares de Teste de Software (ISTQB / Myers)}
+        \begin{itemize}
+          \item \textbf{Engano $\rightarrow$ Defeito $\rightarrow$ Falha}: foco em prevenção e detecção precoce.
+          \item \textbf{Níveis:} Unitário, Integração, Sistema (Caixa-Preta) e Aceitação (UAT).
+          \item \textbf{Técnicas:} Derivação de Casos de Uso, Partição de Equivalência (PE), Análise de Valor Limite (AVL), Tabela de Decisão e Concorrência ACID.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{block}{Normas de Referência}
+        \begin{itemize}
+          \item \textbf{ISO/IEC 25010:} Adequação Funcional, Desempenho, Confiabilidade, Segurança, Usabilidade e Manutenibilidade.
+          \item \textbf{IEEE 829 / ISO/IEC/IEEE 29119:} Plano de Teste, Cenários, Roteiros, Casos de Teste e Registro de Defeitos.
+          \item \textbf{UML 2.5:} Modelagem de Casos de Uso e fluxos FP/FA/FE.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================
+% SLIDE 5: ARTEFATO 01 --- REQUISITOS (RF / RNF)
+% ============================================================
+\begin{frame}{3. Artefato 01 --- Requisitos Funcionais e Não Funcionais}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \textbf{14 Requisitos Funcionais (\texttt{RF-01} a \texttt{RF-14})}
+      \scriptsize
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        \textbf{IDs} & \textbf{Escopo Funcional} \\
+        \midrule
+        RF-01 a RF-03 & Produtos Líquidos, Fábricas e Grade N:M \\
+        RF-04 e RF-05 & Embalagens e Vínculo N:M com Produtos \\
+        RF-06 e RF-07 & Regiões/Equipes e Funcionários (telefones) \\
+        RF-08 e RF-09 & Históricos de Gerência e Transferências \\
+        RF-10 & Cadastro Exclusivo de Clientes PJ \\
+        RF-11 e RF-12 & Pedidos Multiproduto e Campanhas Promo \\
+        RF-13 e RF-14 & Autenticação RBAC (5 perfis) e Relatórios \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \textbf{8 Requisitos Não Funcionais (ISO 25010)}
+      \scriptsize
+      \begin{itemize}
+        \item \textbf{RNF-01:} p95 $\le 2\text{s}$ (CRUD) / $\le 5\text{s}$ (relatórios) com 100 usuários.
+        \item \textbf{RNF-02:} RBAC, hash \texttt{scrypt}, JWT e bloqueio após 5 falhas.
+        \item \textbf{RNF-03:} Transações ACID (zero estoque negativo).
+        \item \textbf{RNF-06:} Trilha de auditoria imutável.
+        \item \textbf{RNF-08:} Cobertura de testes $\ge 80\%$.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================
+% SLIDE 6: REGRAS DE NEGÓCIO CRÍTICAS
+% ============================================================
+\begin{frame}{3. Artefato 01 --- Regras de Negócio Críticas (\texttt{RN-01} a \texttt{RN-12})}
+  \footnotesize
+  \begin{tabular}{@{}cll@{}}
+    \toprule
+    \textbf{RN} & \textbf{Regra Crítica de Domínio} & \textbf{Mecanismo de Proteção} \\
+    \midrule
+    \textbf{RN-01} & Preço nacional $> 0$, estoque $\ge 0$, comissão $[0\%, 100\%]$ & Validador + \texttt{CHECK} SQL \\
+    \textbf{RN-02 / 09} & \textbf{Somente Pessoa Jurídica} como cliente + CNPJ Módulo 11 & Algoritmo Mod-11 + bloqueio PF \\
+    \textbf{RN-03 / 04} & Vínculos Produto$\times$Fábrica e Produto$\times$Embalagem N:M sem duplicidade & Chave primária composta \\
+    \textbf{RN-05} & \textbf{Equipe nunca muda de região}; região aceita $N$ equipes & UI read-only + API 422 + \textbf{Trigger SQL} \\
+    \textbf{RN-07 / 08} & 1 gerente ativo/equipe; 1 equipe ativa/funcionário; histórico imutável & Índices parciais únicos + \texttt{CHECK} datas \\
+    \textbf{RN-10} & Pedido com $\ge 1$ item, quantidade $\le$ estoque, baixa atômica & Transação \texttt{BEGIN IMMEDIATE} (ACID) \\
+    \textbf{RN-11} & \texttt{preco\_promocional} $<$ \texttt{preco\_normal}; menor preço em sobreposição & Validação estrita + resolver automático \\
+    \textbf{RN-12} & Preservação de histórico via exclusão lógica (inativação) & Coluna \texttt{ativo} + Auditoria \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% ============================================================
+% SLIDE 7: ARTEFATO 02 --- CASOS DE USO (ECU)
+% ============================================================
+\begin{frame}{4. Artefato 02 --- Casos de Uso (13 ECUs) e Atores RBAC}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \begin{block}{5 Atores / Perfis RBAC}
+        \begin{itemize}
+          \item \textbf{Gerente Geral:} Fábricas, Regiões, Equipes, RH, Históricos, Relatórios.
+          \item \textbf{Analista de Produção:} Produtos, Embalagens e Grades N:M.
+          \item \textbf{Analista de Marketing:} Campanhas e Preços Promocionais.
+          \item \textbf{Gerente de Equipe:} Clientes, Pedidos e Relatórios.
+          \item \textbf{Vendedor:} Clientes PJ e Pedidos de Venda.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      \centering
+      \begin{tikzpicture}[
+        scale=0.78, transform shape,
+        actor/.style={draw=BeboNavy, fill=BeboLight, rounded corners=3pt, minimum width=2.2cm, minimum height=0.6cm, font=\scriptsize\bfseries, align=center},
+        uc/.style={ellipse, draw=BeboAmber, fill=BeboGold!15, minimum width=3.2cm, minimum height=0.55cm, font=\scriptsize, align=center},
+        ->, >=Stealth, thick
+      ]
+        \node[actor] (gg) at (0,3.2) {Gerente Geral};
+        \node[actor] (ap) at (0,1.9) {An. Produção};
+        \node[actor] (am) at (0,0.6) {An. Marketing};
+        \node[actor] (vd) at (0,-0.7) {Vendedor / GE};
+
+        \node[uc] (u1) at (4.4,3.5) {ECU-03/06/07/08/09};
+        \node[uc] (u2) at (4.4,2.2) {ECU-02/04/05 Catálogo};
+        \node[uc] (u3) at (4.4,0.9) {ECU-12 Campanhas};
+        \node[uc] (u4) at (4.4,-0.4) {ECU-10/11 Clientes/Pedidos};
+        \node[uc] (u5) at (4.4,-1.6) {ECU-01 Login \& ECU-13 Rel.};
+
+        \draw (gg) -- (u1);
+        \draw (gg) -- (u5);
+        \draw (ap) -- (u2);
+        \draw (am) -- (u3);
+        \draw (vd) -- (u4);
+        \draw[dashed, BeboAmber] (u3) -- node[right, font=\tiny]{<<extend>>} (u4);
+      \end{tikzpicture}
+      \vspace{0.3em}
+      {\scriptsize Todos os 13 ECUs documentam Pré/Pós-condições, Fluxo Principal (FP), Alternativos (FA) e Exceções (FE).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================
+% SLIDE 8: ARTEFATO 03 --- PLANO DE TESTE E ARQUITETURA
+% ============================================================
+\begin{frame}{5. Artefato 03 --- Plano de Teste, Dados e Arquitetura Implantada}
+  \begin{center}
+    \begin{tikzpicture}[
+      node distance=1.1cm,
+      box/.style={draw=BeboNavy, fill=BeboLight, rounded corners=5pt, minimum width=2.7cm, minimum height=1.2cm, align=center, font=\scriptsize},
+      cloud/.style={draw=BeboAmber, fill=BeboGold!12, rounded corners=6pt, inner sep=8pt},
+      ->, >=Stealth, thick
+    ]
+      \node[box] (user) {\textbf{Navegador / QA}\\Cypress, Postman\\JMeter / Demo};
+      \node[box, right=of user] (web) {\textbf{Frontend React 18}\\TypeScript + Vite\\PT-BR / RBAC};
+      \node[box, right=of web] (api) {\textbf{API Express REST}\\Node 24 LTS\\14 RFs + 12 RNs};
+      \node[box, right=of api] (db) {\textbf{SQLite 3 ACID}\\17 Tabelas + WAL\\Triggers + CHECK};
+
+      \draw (user) -- node[above, font=\tiny]{HTTPS} (web);
+      \draw (web) -- node[above, font=\tiny]{JSON/JWT} (api);
+      \draw (api) -- node[above, font=\tiny]{ACID} (db);
+
+      \node[cloud, fit=(web)(api)(db), label={[font=\scriptsize\bfseries, text=BeboAmber]above:Azure App Service Free (F1) -- Custo Zero}] {};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.4em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Critérios de Entrada}
+        \scriptsize
+        Artefatos 01/02 aprovados; build limpa em HOM; cobertura unitária $\ge 80\%$; massa \texttt{seed\_bebosim\_hom} carregada; Smoke Test 100\%.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Critérios de Saída (Liberação)}
+        \scriptsize
+        100\% dos CTs executados; \textbf{0 defeitos Críticos (S1) ou Altos (S2)} abertos; taxa de aprovação $\ge 95\%$; rastreabilidade completa.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================
+% SLIDE 9: ARTEFATOS 04 E 05 --- CENÁRIOS E ROTEIROS
+% ============================================================
+\begin{frame}{6. Artefatos 04 e 05 --- Cenários e Roteiros de Teste}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Artefato 04 --- 30 Cenários (\texttt{CEN-01} a \texttt{CEN-30})}
+        \begin{itemize}
+          \item \textbf{15 cenários positivos/alternativos (50\%)} validando os fluxos de negócio.
+          \item \textbf{15 cenários de exceção/limite/concorrência (50\%)} explorando falhas críticas.
+          \item Cobertura de \textbf{100\%} sobre 14 RFs, 13 ECUs e 12 RNs.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Artefato 05 --- 13 Roteiros (\texttt{ROT-01} a \texttt{ROT-13})}
+        \begin{itemize}
+          \item 1 roteiro passo a passo por ECU com pré/pós-condições.
+          \item Massa sintética matematicamente válida (ex.: Unidade Bahia CNPJ \texttt{57.841.290/0001-13}, Supermercados Litoral Sul S/A).
+          \item Automatizada no endpoint \texttt{POST /api/qa/reset-seed} para demonstração limpa.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================
+% SLIDE 10: ARTEFATO 06 --- 35 CASOS DE TESTE DERIVADOS DE ECU
+% ============================================================
+\begin{frame}{6. Artefato 06 --- 35 Casos de Teste (\texttt{CT-01} a \texttt{CT-35})}
+  \footnotesize
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Módulo / ECUs} & \textbf{CTs} & \textbf{Técnicas Aplicadas} & \textbf{Ciclo 1} & \textbf{Ciclo 2} \\
+    \midrule
+    Autenticação RBAC (ECU-01) & CT-01..03 & PE, AVL (5 tentativas) & 3/3 OK & 3/3 OK \\
+    Produtos, Fábricas e Embalagens (ECU-02..05) & CT-04..13 & Use Case, PE, AVL & 10/10 OK & 10/10 OK \\
+    Regiões e Equipes (ECU-06) & CT-14..16 & Use Case, Bypass API & \textcolor{BeboRed}{2/3 (DEF-01)} & \textcolor{BeboGreen}{3/3 OK} \\
+    Funcionários e Históricos (ECU-07..09) & CT-17..22 & PE, AVL Datas & \textcolor{BeboRed}{5/6 (DEF-02)} & \textcolor{BeboGreen}{6/6 OK} \\
+    Clientes PJ (ECU-10) & CT-23..24 & PE Inválida (PF / Mod-11) & \textcolor{BeboRed}{1/2 (DEF-03)} & \textcolor{BeboGreen}{2/2 OK} \\
+    Pedidos de Venda (ECU-11) & CT-25..29 & Tabela Decisão, AVL, ACID & \textcolor{BeboRed}{4/5 (DEF-04)} & \textcolor{BeboGreen}{5/5 OK} \\
+    Campanhas Publicitárias (ECU-12) & CT-30..33 & AVL Preço, Sobreposição & \textcolor{BeboRed}{3/4 (DEF-05)} & \textcolor{BeboGreen}{4/4 OK} \\
+    Relatórios e RBAC (ECU-13) & CT-34..35 & Desempenho, HTTP 403 & 2/2 OK & 2/2 OK \\
+    \midrule
+    \textbf{TOTAL GERAL} & \textbf{35 CTs} & \textbf{100\% Rastreável} & \textbf{30/35 (85,7\%)} & \textbf{35/35 (100\%)} \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% ============================================================
+% SLIDE 11: ANÁLISE DOS 5 DEFEITOS (CICLO 1 -> CICLO 2)
+% ============================================================
+\begin{frame}{7. Defeitos Detectados no Ciclo 1 e Correções Verificadas}
+  \scriptsize
+  \begin{tabular}{@{}cclll@{}}
+    \toprule
+    \textbf{ID} & \textbf{Sev.} & \textbf{CT / Regra} & \textbf{Falha no Ciclo 1 (\texttt{v1.0-rc1})} & \textbf{Correção Implementada (\texttt{v1.0-rc2})} \\
+    \midrule
+    \textbf{DEF-01} & \textcolor{BeboAmber}{\textbf{S2}} & CT-16 / RN-05 & \texttt{PUT /api/equipes/1} alterou \texttt{id\_regiao} via API & Bloqueio HTTP 422 no serviço + \textbf{Trigger SQL} \\
+    \textbf{DEF-02} & \textcolor{BeboAmber}{\textbf{S2}} & CT-20 / RN-07 & Gerência aceitou \texttt{data\_fim < data\_inicio} & Validação temporal + \texttt{CHECK} SQL \\
+    \textbf{DEF-03} & \textcolor{BeboRed}{\textbf{S1}} & CT-24 / RN-02/09 & Aceitou CNPJ de 14 dígitos com DV inválido & Validador unificado \textbf{Módulo 11} em \texttt{validators.ts} \\
+    \textbf{DEF-04} & \textcolor{BeboRed}{\textbf{S1}} & CT-29 / RNF-03 & Pedidos simultâneos geraram estoque \texttt{-60} & Transação \texttt{BEGIN IMMEDIATE} + guarda de saldo \\
+    \textbf{DEF-05} & \textcolor{BeboAmber}{\textbf{S2}} & CT-31 / RN-11 & Campanha aceitou preço promo \texttt{==} preço normal & Operador corrigido para estritamente menor (\texttt{<}) \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.6em}
+  \begin{alertblock}{Achado Principal da Engenharia de Testes}
+    \textbf{100\% dos 5 defeitos} foram revelados por \textbf{Análise de Valor Limite}, \textbf{Partição Inválida/API} e \textbf{Concorrência ACID}. Testar apenas o ``caminho feliz'' teria liberado 2 defeitos críticos em produção!
+  \end{alertblock}
+\end{frame}
+
+% ============================================================
+% SLIDE 12: GRÁFICOS E MÉTRICAS REAIS DE EXECUÇÃO
+% ============================================================
+\begin{frame}{7. Gráficos de Qualidade e Execução Real das Suítes}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          ybar,
+          width=\linewidth, height=4.8cm,
+          ylabel={Aprovação (\%)},
+          ymin=0, ymax=112,
+          symbolic x coords={Ciclo 1, Meta, Ciclo 2},
+          xtick=data,
+          nodes near coords,
+          nodes near coords align={vertical},
+          bar width=22pt,
+          grid=major,
+          grid style={dashed, gray!30}
+        ]
+          \addplot[fill=BeboNavy!85] coordinates {(Ciclo 1, 85.7) (Meta, 95.0) (Ciclo 2, 100.0)};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{exampleblock}{Execução Real Automatizada (App BeboSim)}
+        \scriptsize
+        \begin{itemize}
+          \item \textbf{Vitest (Unit + 35 CTs API):} \textbf{43/43 aprovados (100\%)} em 2,6s.
+          \item \textbf{Cobertura V8 (\texttt{RNF-08 $\ge$ 80\%}):}
+            \begin{itemize}
+              \item \texttt{validators.ts} (Regras RN): \textbf{100,0\%}
+              \item \texttt{database.ts}: \textbf{97,69\%} \quad|\quad \texttt{auth.ts}: \textbf{94,44\%}
+              \item \textbf{Geral do Backend: 87,23\% linhas / 100\% funções.}
+            \end{itemize}
+          \item \textbf{Postman Runner:} \textbf{5/5 aprovados (100\%)}.
+          \item \textbf{Carga (\texttt{RNF-01}):} 100 req simultâneas $\rightarrow$ \textbf{p95 = 70,1 ms} ($\le 2000\text{ ms}$).
+          \item \textbf{Concorrência ACID (\texttt{CT-29}):} 20 pedidos simultâneos de 10 un. vs. estoque 50 $\rightarrow$ \textbf{5x HTTP 201 + 15x HTTP 409}, saldo final exato = \textbf{0}.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================
+% SLIDE 13: PIPELINE CI/CD E AUTOMACAO DE TESTES
+% ============================================================
+\begin{frame}[fragile]{8. Automação de Testes e Pipeline CI/CD (GitHub Actions)}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \textbf{Suítes Integradas no Repositório}
+      \scriptsize
+      \begin{itemize}
+        \item \texttt{tests/unit/validators.test.ts} -- Regras de domínio (Vitest).
+        \item \texttt{tests/integration/ct\_ecu.test.ts} -- Todos os 35 CTs via Supertest.
+        \item \texttt{tests/postman/bebosim\_collection.json} -- Coleção Postman + Runner.
+        \item \texttt{tests/cypress/e2e/bebosim\_regras\_criticas.cy.js} -- Regressão E2E.
+        \item \texttt{tests/performance/bebosim\_carga\_concorrencia.jmx} -- Plano Apache JMeter + Script de carga/ACID.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+\begin{lstlisting}[language=Java, title=Exemplo: Teste CT-16 (RN-05)]
+it('CT-16: Bloqueia troca de regiao', async () => {
+  const res = await request(app)
+    .put('/api/equipes/1')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ id_regiao: 2 });
+  expect(res.status).toBe(422);
+});
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================
+% SLIDE 14: DEMONSTRAÇÃO AO VIVO (AZURE + GITHUB)
+% ============================================================
+\begin{frame}{8. Demonstração Ao Vivo --- Aplicação na Nuvem Azure}
+  \small
+  \begin{block}{Ambiente Público Implantado (Azure for Students -- Custo Zero)}
+    \begin{itemize}
+      \item \textbf{Aplicação Web + API:} \url{https://bebosim-tqs-22301814.azurewebsites.net}
+      \item \textbf{Health Check API:} \url{https://bebosim-tqs-22301814.azurewebsites.net/api/health}
+      \item \textbf{Repositório GitHub (Código + Artefatos + CI):} \url{https://github.com/RodrigoHLemos/bebosim-tqs-tcd}
+    \end{itemize}
+  \end{block}
+  \vspace{0.15em}
+  \begin{exampleblock}{Roteiro da Demonstração em Sala (5 minutos)}
+    \begin{enumerate}
+      \item Login com perfis \textbf{Vendedor} vs. \textbf{Gerente Geral} (evidência visual de RBAC -- \texttt{ECU-01}).
+      \item Tentativa de cadastro de cliente com \textbf{CPF} e \textbf{CNPJ DV inválido} (\texttt{CT-24 / RN-09}).
+      \item Emissão de pedido aplicando \textbf{preço promocional de campanha} + baixa de estoque (\texttt{CT-26}).
+      \item Execução com 1 clique da aba \textbf{Laboratório QA (Live)} validando \texttt{DEF-01} a \texttt{DEF-05} em tempo real na Azure!
+    \end{enumerate}
+  \end{exampleblock}
+\end{frame}
+
+% ============================================================
+% SLIDE 15: CONCLUSÃO E REFERÊNCIAS
+% ============================================================
+\begin{frame}{9. Conclusão e Referências}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \begin{block}{Conclusões}
+        \begin{itemize}
+          \item Todos os \textbf{6 Artefatos} e o \textbf{TCD consolidado} foram entregues com 100\% de rastreabilidade.
+          \item A combinação de testes baseados em ECU, valor limite, API e concorrência garantiu \textbf{defesa em profundidade} (Frontend + Backend + Triggers SQL).
+          \item Build final atingiu \textbf{100\% de aprovação nos 35 CTs} e \textbf{87,23\% de cobertura} em produção na Azure.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \textbf{Principais Referências}
+      \scriptsize
+      \begin{itemize}
+        \item ABNT NBR ISO/IEC 25010 (SQuaRE).
+        \item ISO/IEC/IEEE 29119 \& IEEE Std 829.
+        \item ISTQB CTFL Syllabus v4.0 (2023).
+        \item Delamaro, Maldonado \& Jino (2016) -- \textit{Introdução ao Teste de Software}.
+        \item Myers, Sandler \& Badgett (2011) -- \textit{The Art of Software Testing}.
+        \item Pressman \& Maxim (2021); Sommerville (2019); Booch, Rumbaugh \& Jacobson (UML).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \centering
+  \textbf{\Large Obrigado! Perguntas?}
+\end{frame}
+
+\end{document}
